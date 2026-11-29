@@ -18,92 +18,92 @@ $$ |  $$ |$$ |      $$ |  $$ |$$\   $$ |$$ |  $$ |$$ |
                      \______/                 \__|
 ```
 
-**GrgSql** is a modern, Playwright-based SQL Injection scanner designed to test web applications, including modern Single Page Applications (**React**, **Vue**, **Angular**) that render inputs dynamically via JavaScript.
+**GrgSql** is a Playwright-based SQL Injection scanner designed to test web applications, including Single Page Applications (**React**, **Vue**, **Angular**) that render inputs dynamically via JavaScript.
 
-It operates entirely in a headless browser, making it highly accurate at finding inputs and bypassing simple client-side validations.
+It runs in a headless Chromium browser to locate input fields and test payloads against rendered pages.
 
 ---
 
 > [!WARNING]
 > **Disclaimer**
 > This tool is for **educational and authorized testing purposes ONLY**.
-> Do not use GrgSql against websites you do not own or have explicit, written permission to test. Unauthorized testing is illegal and strictly prohibited. The developer assumes no liability for any misuse or damage caused by this tool.
+> Do not use GrgSql against websites you do not own or have explicit permission to test. Unauthorized testing is illegal and strictly prohibited. The developer assumes no liability for any misuse or damage caused by this tool.
 
 ---
 
 ## Features
 
-* **Headless Browser Engine:** Uses Playwright to execute JavaScript, allowing it to find inputs on complex frameworks like React and Vue.
-* **Dynamic Input Detection:** Automatically discovers `text` and `password` fields, even if they lack a standard `<form>` tag.
-* **Time-Based Detection:** Measures baseline response times to accurately detect `SLEEP()` and `WAITFOR DELAY` attacks without false positives.
-* **Error-Based Detection:** Parses HTML responses for over 10 different database error signatures (**MySQL**, **PostgreSQL**, **MSSQL**, **Oracle**).
-* **Stealth Mode:** Rotates `User-Agent` headers and introduces random delays between requests to evade basic WAFs (Web Application Firewalls).
-* **Custom Payloads:** Supports loading thousands of custom payloads from an external `payloads.txt` file.
+* **Headless Browser Engine:** Uses Playwright and Chromium to load pages and interact with JavaScript-rendered inputs.
+* **Dynamic Input Detection:** Locates `input` fields (excluding `submit`, `button`, `checkbox`, `radio`, `hidden`) and `textarea` elements.
+* **Time-Based Detection:** Measures baseline load time across 3 requests and flags payloads containing `sleep`, `waitfor`, `benchmark`, or `pg_sleep` when response time exceeds `baseline + 2.5s`.
+* **Error-Based Detection:** Checks lowercased page HTML against built-in database error signatures (`sql syntax`, `mysql_fetch`, `pg_query`, `unclosed quotation mark`, `ora-`, `sqlite`, `jdbc`, `syntax error at or near`, `microsoft ole db`, `syntax error`, `unterminated string`, `quoted string not properly terminated`).
+* **Stealth Mode:** Sets randomized `User-Agent` headers on the page and waits a random `0.5s` to `1.5s` between payloads.
+* **Custom Payloads:** Reads payloads line-by-line from `payloads.txt` (or creates a default `payloads.txt` if missing).
 
 ---
 
 ## Prerequisites
 
 * **Python** 3.8 or higher
-* **Playwright** library
+* **Playwright** (`playwright` package)
+* **Chromium** installed for Playwright
 
 ---
 
 ## Installation
 
-1. **Clone the repository:**
-   ```bash
-   git clone [https://github.com/monescuteodor/GrgSql.git](https://github.com/monescuteodor/GrgSql.git)
-   cd GrgSql
-   ```
+1. Clone the repository:
 
-2. **Install the required Python dependencies:**
-   ```bash
-   pip install playwright
-   ```
+```bash
+git clone [https://github.com/monescuteodor/GrgSql.git](https://github.com/monescuteodor/GrgSql.git)
+cd GrgSql
+```
 
-3. **Install the Chromium browser required by Playwright:**
-   ```bash
-   python -m playwright install chromium
-   ```
+2. Install Playwright:
+
+```bash
+pip install playwright
+```
+
+3. Install Chromium for Playwright:
+
+```bash
+python -m playwright install chromium
+```
 
 ---
 
 ## Usage
 
-1. Open your terminal in the project directory:
-   ```bash
-   cd GrgSql
-   ```
+1. Navigate to the project folder:
 
-2. (Optional) Create or edit `payloads.txt` with your custom payloads before running:
-   ```bash
-   nano payloads.txt
-   ```
+```bash
+cd GrgSql
+```
 
-3. Start the scanner:
-   ```bash
-   python grg_sql.py
-   ```
-   *(On Linux/macOS, if `python` points to Python 2, use `python3 grg_sql.py`.)*
+2. (Optional) Edit `payloads.txt` with one payload per line before running:
 
-4. Enter the target URL when prompted:
-   ```text
-   [?] Enter target URL for GrgSql (or 'exit' to quit): [https://example.com/login](https://example.com/login)
-   ```
+```bash
+nano payloads.txt
+```
 
-5. Stop the scan at any time using `Ctrl + C`, or type `exit` at the URL prompt to quit.
+3. Run the script:
 
-6. Inspect saved findings after a scan finishes:
-   ```bash
-   cat successful_payloads.txt
-   ```
+```bash
+python sqli_inject.py
+```
+
+4. Enter the target URL when prompted (`http://` is prepended automatically if omitted), or type `exit` to quit:
+
+```text
+[?] Enter target URL for GrgSql (or 'exit' to quit): [https://example.com/login](https://example.com/login)
+```
 
 ---
 
 ## Safe Testing Environments
 
-If you want to test GrgSql legally, you can use local vulnerable applications or designated safe platforms:
+Test only on targets you own or environments explicitly meant for security testing:
 
 * **OWASP Juice Shop**
 * **DVWA** (Damn Vulnerable Web Application)
@@ -113,9 +113,7 @@ If you want to test GrgSql legally, you can use local vulnerable applications or
 
 ## Custom Payloads
 
-By default, the tool looks for a file named `payloads.txt` in the same directory. If the file does not exist, it will create one with a basic payload list.
-
-You can add thousands of payloads to this file, one per line:
+By default, GrgSql loads payloads from `payloads.txt` in the working directory. If the file does not exist, it creates one with four default payloads:
 
 ```text
 '
@@ -128,8 +126,8 @@ admin' --
 
 ## Output
 
-* **Terminal:** Shows real-time progress, payload numbers, and vulnerability alerts.
-* **`successful_payloads.txt`:** When a vulnerability is found, the URL, payload, and vulnerability type are automatically saved to this file for reporting and evidence collection.
+* **Terminal:** Displays loaded payload count, baseline response time, detected inputs, each payload being tested, and scan summary.
+* **`successful_payloads.txt`:** Created and appended to only when a vulnerability is detected, storing the target URL, payload, and finding message.
 
 ---
 
